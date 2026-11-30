@@ -30,8 +30,14 @@ real *fudsi(face_t f, Thread *t, int i);
 #define C_UDMI(c, t, i) (*udmi(c, t, i))
 #define C_UDSI(c, t, i) (*udsi(c, t, i))
 #define F_UDSI(f, t, i) (*fudsi(f, t, i))
-real C_U(cell_t c, Thread *t);
-real C_V(cell_t c, Thread *t);
+/* velocity and its previous time levels: assignable, as in Fluent's mem.h */
+real *cvel(cell_t c, Thread *t, int k);
+#define C_U(c, t) (*cvel(c, t, 0))
+#define C_V(c, t) (*cvel(c, t, 1))
+#define C_U_M1(c, t) (*cvel(c, t, 2))
+#define C_V_M1(c, t) (*cvel(c, t, 3))
+#define C_U_M2(c, t) (*cvel(c, t, 4))
+#define C_V_M2(c, t) (*cvel(c, t, 5))
 real C_VOLUME(cell_t c, Thread *t);
 real F_FLUX(face_t f, Thread *t);
 cell_t F_C0(face_t f, Thread *t);
@@ -78,6 +84,10 @@ void *tstore(Thread *t, int sv);
 #define SV_UDM_I 1
 #define SV_UDS_I(i) (10 + (i))
 #define SV_FLUX 2
+#define SV_U_M1 3
+#define SV_V_M1 4
+#define SV_U_M2 5
+#define SV_V_M2 6
 #define NNULLP(p) ((p) != NULL)
 #define THREAD_ID(t) ((t)->id)
 void Message(const char *fmt, ...);

@@ -45,6 +45,39 @@ DEFINE_ON_DEMAND(sound_on)
 #endif
 }
 
+/* Steady spin shear set to its exact answer before phase B (cross-check 2026-11-30: with 1 ms steps and 20 iterations
+ * per step the Couette profile never finished building: 69 % of G y at 3.9 um in the 10 um cell, 27 % in the 20 um
+ * cell). Liquid above the wafer (y > 0): u = G_SPIN y, v = 0; inside the slit: at rest. Previous time levels are set
+ * too where they are stored, so the second-order time scheme starts without a jump. */
+DEFINE_ON_DEMAND(init_couette)
+{
+#if !RP_HOST
+    Domain *d = Get_Domain(1);
+    Thread *t;
+    cell_t c;
+    int n = 0;
+    thread_loop_c(t, d)
+    {
+        int m1 = NNULLP(THREAD_STORAGE(t, SV_U_M1)) && NNULLP(THREAD_STORAGE(t, SV_V_M1));
+        int m2 = NNULLP(THREAD_STORAGE(t, SV_U_M2)) && NNULLP(THREAD_STORAGE(t, SV_V_M2));
+        begin_c_loop_all(c, t)
+        {
+            real x[ND_ND], u;
+            C_CENTROID(x, c, t);
+            u = (x[1] > 0.0) ? G_SPIN * x[1] : 0.0;
+            C_U(c, t) = u;
+            C_V(c, t) = 0.0;
+            if (m1) { C_U_M1(c, t) = u; C_V_M1(c, t) = 0.0; }
+            if (m2) { C_U_M2(c, t) = u; C_V_M2(c, t) = 0.0; }
+            n++;
+        }
+        end_c_loop_all(c, t)
+    }
+    n = PRF_GISUM1(n);
+    Message0("init_couette: %d cells set to u = %g * y above the wafer, 0 in the slit\n", n, G_SPIN);
+#endif
+}
+
 DEFINE_ON_DEMAND(sound_off)
 {
 #if !RP_HOST

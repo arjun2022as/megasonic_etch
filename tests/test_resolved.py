@@ -141,3 +141,18 @@ def test_bdf2_amplitude_and_pass_rule():
     assert abs(RR.bdf2_amp(100000) - 1) < 1e-8          # error ~ (w dt)^2 / 3 ~ 1.3e-9
     assert RR.stokes_pass(dict(bulk=0.9919, wall_shear=0.99), 40)
     assert not RR.stokes_pass(dict(bulk=0.801, wall_shear=0.893), 40)
+
+
+def test_couette_check(tmp_path):
+    """phase-B spin-shear check (cross-check 2026-11-30): exact G y passes, the old undeveloped profile fails"""
+    G, H = 785.4, 10e-6
+    ys = [i * 0.1e-6 + 0.05e-6 for i in range(100)]
+    for name, f in (("good", 1.0), ("bad", 0.7)):
+        d = tmp_path / name
+        d.mkdir()
+        with open(d / "field_B_0.csv", "w") as fh:
+            fh.write("x,y,u\n")
+            for y in ys:
+                fh.write(f"-4.475e-07,{y},{f * G * y}\n5.0e-08,{y},0.0\n")
+        err, _ = RR.couette_check(d, "field_B_", G, H)
+        assert (err < 1e-9) if name == "good" else (abs(err - 0.3) < 1e-9)

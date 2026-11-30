@@ -138,7 +138,8 @@ def production(er_nm_min):
 def header_resolved(p):
     extra = dict(U_T=p["u_t"], P_WALL=p["p_wall"], C_SOUND_L=P.C_SOUND, ROW1_Y=p["mesh"]["dy_top"],
                  DY_SLIT=p["mesh"]["dy"], TOP_ID=mesh2d.TOP_ID, TOP_PIN_K=p["top_pin_k"],
-                 PIN_C_OH=p["c_top"]["OH"], PIN_C_SIL=p["c_top"]["SIL"], PIN_C_H2=p["c_top"]["H2"])
+                 PIN_C_OH=p["c_top"]["OH"], PIN_C_SIL=p["c_top"]["SIL"], PIN_C_H2=p["c_top"]["H2"],
+                 G_SPIN=p["G"])
     return header(p) + "".join(f"#define {k} {v:.12g}\n" for k, v in extra.items())
 
 
@@ -272,6 +273,23 @@ def mouth_now(out, full=False):
     return res + (out_h2, s_top / v_top if v_top else float("nan"), v_top) if full else res
 
 
+def couette_check(out, prefix, G, H, margin=0.5e-6):
+    """steady spin shear in the column farthest from the slit vs the exact G y, for margin < y < H - margin
+    (cross-check 2026-11-30). Returns the largest |u / (G y) - 1| and the height where it occurs."""
+    rows = AR.read_csvs(out, f"{prefix}[0-9]*.csv")
+    if not rows:
+        return float("nan"), float("nan")
+    xs = sorted({round(r["x"] * 1e12) for r in rows})
+    xb = xs[0]
+    worst, y_worst = 0.0, float("nan")
+    for r in rows:
+        if round(r["x"] * 1e12) == xb and margin < r["y"] < H - margin:
+            e = abs(r["u"] / (G * r["y"]) - 1.0)
+            if e > worst:
+                worst, y_worst = e, r["y"]
+    return worst, y_worst
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--case", required=True)
@@ -369,6 +387,7 @@ def main():
         for i, v in enumerate(phi):
             api.patch_uds(solver, p["mesh_info"]["cell_zones"], i, v)
         api.on_demand(solver, "init_poly_area")
+        api.on_demand(solver, "init_couette")       # exact steady spin shear from the start (cross-check 2026-11-30)
         rc = s.solution.run_calculation.transient_controls
 
         # ---------------- phase B: no sound, quasi-steady
@@ -420,6 +439,10 @@ def main():
         collect(out, "rows_[0-9]*.csv", "rows_B_")
         api.on_demand(solver, "dump_field")
         collect(out, "field_[0-9]*.csv", "field_B_")
+        err, y_err = couette_check(out, "field_B_", p["G"], p["H"])
+        p["couette_err_B"], p["couette_ok_B"] = err, bool(err < 0.01)
+        api.log(f"phase B spin shear vs exact G y (far column): worst {100 * err:.3f} % at y = {y_err * 1e6:.2f} um "
+                f"-> {'ok' if err < 0.01 else 'NOT CONVERGED'}")
         result_B = metrics(*read_dumps(out))
         api.first_ok("write case/data B", lambda: s.file.write(file_type="case-data", file_name=f"{a.case}-B.cas.h5"))
 
@@ -480,7 +503,8 @@ def main():
         p.update(result_B={k: v for k, v in result_B.items() if k != "layers"},
                  result_end={k: v for k, v in m.items() if k != "layers"}, history_B=hist, mouth_log=mouth_log,
                  numerics_test=numerics,
-                 valid=bool(p["settled_B"] and not a.setup_only and p.get("stokes_pass_S") is not False),
+                 valid=bool(p["settled_B"] and not a.setup_only and p.get("stokes_pass_S") is not False
+                            and p.get("couette_ok_B", True)),
                  setup_only=a.setup_only, wall_s=time.time() - t0_wall)
         (out / "summary.json").write_text(json.dumps(p, indent=1, default=str))
         api.log("done", a.case, f"wall {p['wall_s'] / 3600:.2f} h")
