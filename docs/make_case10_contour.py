@@ -51,24 +51,26 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", default="E:/claude_tools/case10_set2/results/R15_flat")
     ap.add_argument("--out", default="E:/claude_tools/docfigs_out")
+    ap.add_argument("--umin", type=float, default=-0.02)
+    ap.add_argument("--umax", type=float, default=0.31, help="top of colour scale (0.31 m/s = slide amplitude u_t)")
     a = ap.parse_args()
     x, y, u = load(a.run)
-    levels = np.linspace(-0.02, 0.10, 25)
+    levels = np.linspace(a.umin, a.umax, 34)
     fig, ax = plt.subplots(1, 2, figsize=(7.2, 7.4), gridspec_kw=dict(width_ratios=[1, 1.15]))
     panel(ax[0], x, y, u, -0.6, 10.0, levels, "whole cell (10 um)")
     cs = panel(ax[1], x, y, u, -0.3, 2.2, levels, "zoom: bottom 2.2 um")
     ax[0].set_ylabel("height above wafer (um)")
     ax[0].text(W / 2, -0.3, "slit", ha="center", va="center", fontsize=7, color="k", rotation=90)
     ax[1].text(W / 2, -0.15, "slit", ha="center", va="center", fontsize=7, color="w")
-    cb = fig.colorbar(cs, ax=ax, orientation="horizontal", fraction=0.05, pad=0.09, ticks=np.arange(-0.02, 0.101, 0.02))
+    cb = fig.colorbar(cs, ax=ax, orientation="horizontal", fraction=0.05, pad=0.09, ticks=[t for t in np.round(np.arange(0.0, a.umax + 1e-9, 0.05), 2) if a.umax - t > 0.03] + [a.umax])
     cb.set_label("x velocity u (m/s), one instant of the 1 MHz cycle")
     fig.suptitle("ANSYS Fluent, Case 10 R15_flat: x-velocity contour\n(sliding liquid near the wafer; uniform above)",
                  fontsize=10.5)
     fig.text(0.5, 0.005, "Fluent cell values (field export, end of phase S), plotted with matplotlib. Wafer = grey; "
              "periodic 1 um pitch, 100 nm slit at x = 0 to 0.1 um.", ha="center", fontsize=7)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out / "case10_ansys_u_contour.png", dpi=200, bbox_inches="tight")
-    print("wrote", out / "case10_ansys_u_contour.png")
+    fig.savefig(out / "case10_ansys_u_contour_0p31.png", dpi=200, bbox_inches="tight")
+    print("wrote", out / "case10_ansys_u_contour_0p31.png")
 
 
 if __name__ == "__main__":
