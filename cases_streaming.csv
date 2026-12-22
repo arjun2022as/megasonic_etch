@@ -1,0 +1,5 @@
+case,walltime,f_MHz,I_W_cm2,theta_deg,slip,compress,recess_nm,H_um,settle_cycles,measure_cycles,iters,refine,steps_per_cycle,note
+B1_R15_flat,36:00:00,1,2,15,1,1,0,10,300,100,40,1,40,"15 deg (Schlichting F1 + F3), flat walls - WHAT-IF (flat MegPie cannot tilt)"
+B1_R15_comb,60:00:00,1,2,15,1,1,300,10,300,100,40,1,40,"15 deg, comb walls (300 nm recess) - WHAT-IF"
+B1_R90_flat,30:00:00,1,2,90,1,1,0,10,150,50,40,1,40,"90 deg flat MegPie = REAL TOOL: F1 = 0, F3 incl. slit breathing"
+B1_R15_fine,72:00:00,1,2,15,1,1,0,10,60,40,100,2,80,"15 deg flat, cells 2x finer and 80 steps per cycle (mesh/time check of the force)"

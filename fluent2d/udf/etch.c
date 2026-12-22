@@ -339,6 +339,11 @@ static int top_cell(cell_t c, Thread *t)
 static real pin_c(int i) { return (i == 0) ? PIN_C_OH : (i == 1) ? PIN_C_SIL : PIN_C_H2; }
 #endif
 
+#ifdef RESOLVED_DRIFT
+/* Set B1: Stokes drift of the species, defined in resolved_extra.c (run_streaming.py only) */
+static real drift_src(cell_t c, Thread *t, int i, real *dsd);
+#endif
+
 /* i: UDS index; nu: stoichiometric coefficient per Si (OH- -2, silicate +1, H2 +2) */
 static real src(cell_t c, Thread *t, int i, real nu, real dS[], int eqn, int implicit)
 {
@@ -361,6 +366,13 @@ static real src(cell_t c, Thread *t, int i, real nu, real dS[], int eqn, int imp
     {
         s_mix -= TOP_PIN_K * (cell_c(c, t, i) - pin_c(i));
         ds_mix -= TOP_PIN_K * RHO;
+    }
+#endif
+#ifdef RESOLVED_DRIFT
+    {
+        real dd;
+        s_mix += drift_src(c, t, i, &dd);
+        ds_mix += dd;
     }
 #endif
     av = C_UDMI(c, t, UDM_AV);

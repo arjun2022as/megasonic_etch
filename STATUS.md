@@ -127,3 +127,14 @@ Every figure/summary: imposed oscillating flow + modelled mixing, NOT a full aco
   flow. Acoustic pressure 230-460 kPa < Laplace 1.32 MPa holding a confined bubble.
   Recess after 2 min: 587 nm top vs 562 nm bottom.
 - 2026-10-30 2D Fluent model written and pushed (commit 4e0cd88), not yet run.
+
+## 2026-12-21: Set B1 built (Schlichting F1 + F3 in the resolved cell), reviewed, ready for Puma
+- run_streaming.py + resolved_extra.c: B0 (control) -> S (resolved, Nyborg force F = -rho<(v'.grad)v' + v' div v'> from
+  Fluent's own field) -> B1E (steady force: Eulerian streaming) -> B1L (+ flat-wafer Stokes drift on the species).
+- Fixes vs Case 10: compression split sin^2/cos^2 with the Stokes-layer phase (all of it in the slit); BDF2-matched top.
+- Cases (cases_streaming.csv): B1_R15_flat, B1_R15_comb, B1_R90_flat (real tool, slit breathing), B1_R15_fine.
+- Check targets: F1 exact (crosscheck_forces.py, peak 8.9e4 N/m3 at 2 W/cm2), u_E 12.6 um/s (top held at G H -> u_E(1-y/H)).
+- Independent review: C1 (Stokes drift at the periodic seam) fixed + drift_check logged; M2 R90 settle 50 -> 150;
+  M6/M7/M8/M9 fixed. Accepted as stated limits: M1 top u2(H) = 0, M3 no Lagrangian correction at 90 deg,
+  M4 Green-Gauss divergence, M5 flat-layer split above the mouth, fine case direct streaming not fully settled.
+- Next: Puma smoke test (submit_streaming.sh '^B1_R15_flat$' --setup-only), then all four.

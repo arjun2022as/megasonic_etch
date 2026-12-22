@@ -8,15 +8,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import run_resolved as RR  # noqa: E402
+import run_streaming as RS  # noqa: E402
 
 
-def main():
+def main(streaming=False):
     from clang import cindex
-    p = RR.plan(RR.load("R15_comb", RR.CASES_CSV))
+    p = RR.plan(RR.load("B1_R15_comb", RS.CASES_CSV) if streaming else RR.load("R15_comb", RR.CASES_CSV))
     p["mesh_info"] = dict(y_top_cell=9.953e-6, h_top_cell=0.094e-6)     # as meshed (top-row pin, 2026-11-27)
     RR.pin_top(p)
     src = (ROOT / "fluent2d" / "udf" / "etch.c").read_text()
-    src = src.replace('#include "etch_params.h"', RR.header_resolved(p)) + "\n" + \
+    src = src.replace('#include "etch_params.h"', RS.header_streaming(p) if streaming else RR.header_resolved(p)) + "\n" + \
         (ROOT / "fluent2d" / "udf" / "resolved_extra.c").read_text()
     with tempfile.TemporaryDirectory() as d:
         f = Path(d) / "etch.c"
@@ -32,4 +33,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main() | main(streaming=True))

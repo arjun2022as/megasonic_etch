@@ -42,6 +42,8 @@ real C_VOLUME(cell_t c, Thread *t);
 real F_FLUX(face_t f, Thread *t);
 cell_t F_C0(face_t f, Thread *t);
 cell_t F_C1(face_t f, Thread *t);
+real F_U(face_t f, Thread *t);
+real F_V(face_t f, Thread *t);
 void area(real *A, face_t f, Thread *t);
 void ccen(real *x, cell_t c, Thread *t);
 void fcen(real *x, face_t f, Thread *t);
