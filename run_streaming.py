@@ -97,13 +97,14 @@ def read_src_sum(out):
 
 
 def read_drift_check(out):
-    net = mag = 0.0
+    net = mag = gross = 0.0
     for fn in glob.glob(str(out / "drift_check_*.csv")):
         with open(fn, newline="") as f:
             r = next(csv.DictReader(f))
         net += float(r["net"])
         mag += float(r["mag"])
-    return net, mag
+        gross += float(r.get("gross") or 0.0)
+    return net, mag, gross
 
 
 def main():
@@ -316,10 +317,12 @@ def main():
             if p["u_t"] > 0:
                 api.on_demand(solver, "drift_on")
                 api.on_demand(solver, "drift_check")
-                net, mag = read_drift_check(out)
-                p["drift_check"] = dict(net=net, mag=mag, ratio=net / mag if mag else 0.0)
-                p["drift_ok"] = bool(mag == 0 or abs(net) < 1e-3 * mag)
-                api.log(f"Stokes drift H2 balance (review C1): net {net:.4g}, sum|.| {mag:.4g} mol/s/m -> "
+                net, mag, gross = read_drift_check(out)
+                # yardstick = gross face flux sum|u_SD c A| (sum|cell source| is itself a near-cancelling residue)
+                p["drift_check"] = dict(net=net, mag=mag, gross=gross, ratio=net / gross if gross else 0.0)
+                p["drift_ok"] = bool(gross == 0 or abs(net) < 1e-6 * gross)
+                api.log(f"Stokes drift H2 balance (review C1): net {net:.4g}, sum|source| {mag:.4g}, "
+                        f"gross face flux {gross:.4g} mol/s/m, net/gross {net / gross if gross else 0:.3g} -> "
                         f"{'ok' if p['drift_ok'] else 'NOT CONSERVATIVE'}")
                 quasi_steady("B1L", SETTLE_B1)
                 api.on_demand(solver, "drift_off")

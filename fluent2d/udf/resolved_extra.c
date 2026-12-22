@@ -629,6 +629,7 @@ DEFINE_ON_DEMAND(stream_off)
  * vertical faces at one height, so the added flux is divergence-free cell by cell. */
 #if !RP_HOST
 static int drift_flag = 0;
+static real drift_gross = 0.0;                                  /* drift_check: sum of |face flux| [mol/s/m] */
 #endif
 
 static real u_sd(real y)
@@ -706,6 +707,7 @@ static real drift_src(cell_t c, Thread *t, int i, real *dsd)
             cf = 0.5 * (cell_c(c, t, i) + cell_c(cn, tn, i));
         }
         s -= q * cf;
+        drift_gross += fabs(q * cf);
         if (q > 0.0)
             diag -= 0.5 * q * RHO;
     }
@@ -717,7 +719,8 @@ static real drift_src(cell_t c, Thread *t, int i, real *dsd)
 
 #ifdef RESOLVED_DRIFT
 /* review C1: drift_check_<id>.csv = sum over cells of the drift source x volume for H2 (must be ~0: the drift only
-   moves H2 sideways) and the sum of its magnitude (scale) [mol/s per m depth] */
+   moves H2 sideways), the sum of its magnitude, and the gross face flux sum |u_SD c A| (the right yardstick: each
+   cell source is a near-cancelling difference of face fluxes, so sum|source| is itself tiny) [mol/s per m depth] */
 DEFINE_ON_DEMAND(drift_check)
 {
 #if !RP_HOST
@@ -732,6 +735,7 @@ DEFINE_ON_DEMAND(drift_check)
 #else
     int id = 0;
 #endif
+    drift_gross = 0.0;
     thread_loop_c(t, d)
     {
         if (!HAS_UDS(t))
@@ -748,7 +752,7 @@ DEFINE_ON_DEMAND(drift_check)
     fp = fopen(name, "w");
     if (fp == NULL)
         return;
-    fprintf(fp, "net,mag\n%.12e,%.12e\n", net, mag);
+    fprintf(fp, "net,mag,gross\n%.12e,%.12e,%.12e\n", net, mag, drift_gross);
     fclose(fp);
 #endif
 }
